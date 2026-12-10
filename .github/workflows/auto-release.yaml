@@ -38,6 +38,7 @@ jobs:
       - name: Terraform validate (modules + smoke tests)
         run: |
           set -e
+          shopt -s nullglob
           for d in modules/*/*/ test/*/; do
             echo "validating $d"
             (cd "$d" && terraform init -backend=false -input=false >/dev/null && terraform validate -no-color)
