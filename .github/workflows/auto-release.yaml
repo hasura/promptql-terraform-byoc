@@ -22,12 +22,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - name: Install verified Terraform
+        run: |
+          set -euo pipefail
+          TERRAFORM_VERSION="1.17.3"
+          TERRAFORM_ZIP="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          TERRAFORM_ZIP_SHA256="c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+          curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${TERRAFORM_ZIP}" -o "/tmp/${TERRAFORM_ZIP}"
+          echo "${TERRAFORM_ZIP_SHA256}  /tmp/${TERRAFORM_ZIP}" | sha256sum -c -
+          unzip -qo "/tmp/${TERRAFORM_ZIP}" terraform -d /tmp
+          sudo install -m 0755 /tmp/terraform /usr/local/bin/terraform
+          rm -f "/tmp/${TERRAFORM_ZIP}" /tmp/terraform
+          terraform --version
 
       - name: Terraform validate (modules + smoke tests)
         run: |
           set -e
+          shopt -s nullglob
           for d in modules/*/*/ test/*/; do
             echo "validating $d"
             (cd "$d" && terraform init -backend=false -input=false >/dev/null && terraform validate -no-color)
